@@ -1,0 +1,770 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fight PIN Vault</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap');
+
+:root {
+  --bg: #17110A;
+  --card: #241A0F;
+  --card-hi: #2E2113;
+  --border: #3A2A16;
+  --accent: #3FAE6B;
+  --accent-dim: #2E8654;
+  --text: #F5F0E6;
+  --text-muted: #A9B8A8;
+  --text-faint: #6E7C6C;
+  --danger: #FF8A80;
+  --success: #8FD98F;
+  --stripe-1: #3FAE6B;
+  --stripe-2: #C2544A;
+  --stripe-3: #4A8A6E;
+  --stripe-4: #6B7FB4;
+  --font-display: 'Bebas Neue', 'Arial Narrow', sans-serif;
+  --font-body: 'Poppins', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  margin: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.app {
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 18px 40px;
+}
+
+header.top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+h1.brand {
+  font-family: var(--font-display);
+  font-size: 30px;
+  letter-spacing: 0.03em;
+  color: var(--accent);
+  margin: 0;
+  text-wrap: balance;
+}
+
+.brand-sub {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  margin: 2px 0 22px;
+}
+
+.screen { display: none; flex-direction: column; }
+.screen.active { display: flex; }
+
+.empty-state {
+  border: 1px dashed var(--border);
+  border-radius: 14px;
+  padding: 32px 20px;
+  text-align: center;
+  color: var(--text-muted);
+  margin-top: 8px;
+}
+.empty-state p { margin: 6px 0; font-size: 14px; line-height: 1.6; }
+.empty-state .headline { font-size: 16px; color: var(--text); font-weight: 500; }
+
+.server-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.server-row {
+  display: flex;
+  align-items: stretch;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+}
+.server-row:active { background: var(--card-hi); }
+
+.server-stripe { width: 6px; flex-shrink: 0; }
+
+.server-main {
+  flex: 1;
+  min-width: 0;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.server-name {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.server-meta {
+  font-size: 12px;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  letter-spacing: 0.02em;
+}
+
+.server-delete {
+  width: 46px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-left: 1px solid var(--border);
+  color: var(--text-faint);
+  font-size: 18px;
+  cursor: pointer;
+}
+.server-delete:active { color: var(--danger); background: rgba(255,138,128,0.08); }
+
+.btn {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 14px;
+  border-radius: 10px;
+  padding: 14px 18px;
+  border: none;
+  cursor: pointer;
+  text-align: center;
+}
+.btn-primary { background: var(--accent); color: #0D1F14; }
+.btn-primary:active { background: var(--accent-dim); }
+.btn-ghost {
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+.btn-ghost:active { background: var(--card); }
+.btn-full { width: 100%; }
+.btn-top-gap { margin-top: 24px; }
+
+.field { margin-bottom: 16px; }
+.field label {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  margin-bottom: 7px;
+}
+.field input {
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  padding: 13px 14px;
+}
+.field input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(63,174,107,0.18);
+}
+.field input.mono { font-family: var(--font-mono); letter-spacing: 0.01em; }
+.field-error {
+  font-size: 12.5px;
+  color: var(--danger);
+  margin-top: 6px;
+  display: none;
+}
+.field-error.visible { display: block; }
+
+.key-row { display: flex; gap: 8px; }
+.key-row input { flex: 1; min-width: 0; }
+.key-toggle {
+  flex-shrink: 0;
+  width: 60px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.back-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.back-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 22px;
+  line-height: 1;
+  padding: 4px 6px 4px 0;
+  cursor: pointer;
+}
+.back-btn:active { color: var(--accent); }
+.back-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+.decrypt-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 4px;
+}
+
+.result-card {
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  padding: 22px 18px;
+  text-align: center;
+  min-height: 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.result-card.idle { color: var(--text-faint); font-size: 13px; }
+.result-card.success {
+  border-color: var(--success);
+  background: rgba(143,217,143,0.08);
+}
+.result-card.success .pin-label {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--success);
+}
+.result-card.success .pin-value {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 40px;
+  letter-spacing: 0.12em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.result-card.error {
+  border-color: var(--danger);
+  background: rgba(255,138,128,0.08);
+  color: var(--danger);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--text-faint);
+  line-height: 1.6;
+  margin-top: 4px;
+}
+
+.history-block { margin-top: 26px; }
+.history-heading {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  margin-bottom: 10px;
+}
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 10px 12px;
+}
+.history-cipher {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1;
+}
+.history-pin {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--success);
+  letter-spacing: 0.06em;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 10;
+}
+.confirm-overlay.active { display: flex; }
+.confirm-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px;
+  max-width: 340px;
+  width: 100%;
+}
+.confirm-box p { font-size: 14px; line-height: 1.6; margin: 0 0 18px; }
+.confirm-key-block {
+  background: var(--bg);
+  border: 1px solid var(--danger);
+  border-radius: 9px;
+  padding: 12px 14px;
+  margin: -6px 0 18px;
+}
+.confirm-key-label {
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--danger);
+  margin-bottom: 6px;
+}
+.confirm-key-value {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text);
+  word-break: break-all;
+  line-height: 1.5;
+}
+.confirm-actions { display: flex; gap: 10px; }
+.confirm-actions .btn { flex: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .screen.active { animation: rise 0.18s ease-out; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+}
+</style>
+
+<div class="app">
+
+  <div id="screen-list" class="screen active">
+    <header class="top">
+      <h1 class="brand">Fight PIN Vault</h1>
+    </header>
+    <p class="brand-sub">Offline event-PIN decryption</p>
+
+    <div id="server-list" class="server-list"></div>
+    <div id="empty-state" class="empty-state" style="display:none;">
+      <p class="headline">No servers saved yet</p>
+      <p>Add a venue's Server and its Event PIN key once - decrypting after that only ever needs the ciphertext.</p>
+    </div>
+
+    <button class="btn btn-primary btn-full btn-top-gap" onclick="showAddServer()">+ Add server</button>
+  </div>
+
+  <div id="screen-add" class="screen">
+    <div class="back-row">
+      <button class="back-btn" aria-label="Back" onclick="showList()">&lsaquo;</button>
+      <span class="back-title">Add server</span>
+    </div>
+
+    <div class="field">
+      <label for="input-name">Name / location</label>
+      <input id="input-name" type="text" placeholder="e.g. Main hall" autocomplete="off">
+      <div class="field-error" id="error-name">Enter a name so you can find this server later.</div>
+    </div>
+
+    <div class="field">
+      <label for="input-key">Event PIN key</label>
+      <div class="key-row">
+        <input id="input-key" type="password" class="mono" placeholder="EVENT_PIN_AES_KEY value" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button class="key-toggle" type="button" onclick="toggleKeyVisibility()" id="key-toggle-btn" aria-label="Show key">Show</button>
+      </div>
+      <div class="field-error" id="error-key">Paste this venue's saved EVENT_PIN_AES_KEY value.</div>
+      <p class="hint">This stays on this phone only - nothing is sent anywhere. Anyone who unlocks this phone can read it, so keep the phone itself locked.</p>
+    </div>
+
+    <button class="btn btn-primary btn-full btn-top-gap" onclick="saveServer()">Save server</button>
+  </div>
+
+  <div id="screen-decrypt" class="screen">
+    <div class="back-row">
+      <button class="back-btn" aria-label="Back" onclick="showList()">&lsaquo;</button>
+      <span class="back-title" id="decrypt-server-name">Server</span>
+    </div>
+
+    <div class="decrypt-stage">
+      <div class="field" style="margin-bottom:0;">
+        <label for="input-cipher">Ciphertext</label>
+        <input id="input-cipher" type="text" class="mono" placeholder="Paste ciphertext" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      </div>
+
+      <div id="result-card" class="result-card idle">Enter a ciphertext and press Decrypt.</div>
+
+      <button class="btn btn-primary btn-full" onclick="runDecrypt()">Decrypt</button>
+    </div>
+
+    <div class="history-block">
+      <div class="history-heading">Recent decryptions</div>
+      <div id="history-list" class="history-list"></div>
+      <p id="history-empty" class="hint">Nothing decrypted here yet.</p>
+    </div>
+
+    <div class="field btn-top-gap" style="margin-bottom:0;">
+      <label>Event PIN key</label>
+      <div class="key-row">
+        <input id="display-server-key" type="text" class="mono" readonly>
+        <button class="key-toggle" type="button" id="copy-key-btn" onclick="copyServerKey()">Copy</button>
+      </div>
+    </div>
+
+    <button class="btn btn-ghost btn-full btn-top-gap" id="delete-server-btn" onclick="askDeleteCurrent()">Remove this server</button>
+  </div>
+
+</div>
+
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-box">
+    <p id="confirm-text">Remove this server and its saved key from this phone?</p>
+    <div id="confirm-key-block" class="confirm-key-block" style="display:none;">
+      <div class="confirm-key-label">Event PIN key</div>
+      <div id="confirm-key-value" class="confirm-key-value"></div>
+    </div>
+    <div class="confirm-actions">
+      <button class="btn btn-ghost" onclick="closeConfirm()">Cancel</button>
+      <button class="btn btn-primary" id="confirm-action-btn" onclick="advanceDelete()">Remove</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'pinVault.servers';
+const STRIPES = ['var(--stripe-1)', 'var(--stripe-2)', 'var(--stripe-3)', 'var(--stripe-4)'];
+
+let servers = [];
+let currentServerId = null;
+let pendingDeleteId = null;
+
+function loadServers() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    servers = raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    servers = [];
+  }
+}
+
+function persistServers() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(servers));
+}
+
+function renderList() {
+  const list = document.getElementById('server-list');
+  const empty = document.getElementById('empty-state');
+  list.innerHTML = '';
+  if (servers.length === 0) {
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  servers.forEach((s, i) => {
+    const row = document.createElement('div');
+    row.className = 'server-row';
+    row.onclick = () => openDecrypt(s.id);
+    row.innerHTML = `
+      <div class="server-stripe" style="background:${STRIPES[i % STRIPES.length]}"></div>
+      <div class="server-main">
+        <div class="server-name">${escapeHtml(s.name)}</div>
+        <div class="server-meta">key saved - ${s.key.length} chars</div>
+      </div>
+      <button class="server-delete" aria-label="Remove ${escapeHtml(s.name)}">&times;</button>
+    `;
+    row.querySelector('.server-delete').onclick = (ev) => {
+      ev.stopPropagation();
+      askDelete(s.id);
+    };
+    list.appendChild(row);
+  });
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function showList() {
+  renderList();
+  showScreen('screen-list');
+}
+
+function showAddServer() {
+  document.getElementById('input-name').value = '';
+  document.getElementById('input-key').value = '';
+  document.getElementById('error-name').classList.remove('visible');
+  document.getElementById('error-key').classList.remove('visible');
+  showScreen('screen-add');
+  document.getElementById('input-name').focus();
+}
+
+function toggleKeyVisibility() {
+  const input = document.getElementById('input-key');
+  const btn = document.getElementById('key-toggle-btn');
+  const showing = input.type === 'text';
+  input.type = showing ? 'password' : 'text';
+  btn.textContent = showing ? 'Show' : 'Hide';
+}
+
+function saveServer() {
+  const nameInput = document.getElementById('input-name');
+  const keyInput = document.getElementById('input-key');
+  const name = nameInput.value.trim();
+  const key = keyInput.value.trim();
+
+  let valid = true;
+  document.getElementById('error-name').classList.toggle('visible', name.length === 0);
+  document.getElementById('error-key').classList.toggle('visible', key.length === 0);
+  if (name.length === 0 || key.length === 0) valid = false;
+  if (!valid) return;
+
+  servers.push({ id: 'srv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), name, key, history: [] });
+  persistServers();
+  showList();
+}
+
+function openDecrypt(id) {
+  currentServerId = id;
+  const server = servers.find(s => s.id === id);
+  if (!server) { showList(); return; }
+  document.getElementById('decrypt-server-name').textContent = server.name;
+  document.getElementById('input-cipher').value = '';
+  document.getElementById('display-server-key').value = server.key;
+  document.getElementById('copy-key-btn').textContent = 'Copy';
+  setResult('idle', 'Enter a ciphertext and press Decrypt.');
+  renderHistory(server);
+  showScreen('screen-decrypt');
+  document.getElementById('input-cipher').focus();
+}
+
+async function copyServerKey() {
+  const server = servers.find(s => s.id === currentServerId);
+  const btn = document.getElementById('copy-key-btn');
+  if (!server) return;
+  try {
+    await navigator.clipboard.writeText(server.key);
+    btn.textContent = 'Copied';
+  } catch (e) {
+    const input = document.getElementById('display-server-key');
+    input.focus();
+    input.select();
+    btn.textContent = 'Select & Ctrl/Cmd+C';
+  }
+  setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+}
+
+const HISTORY_LIMIT = 5;
+
+function renderHistory(server) {
+  const list = document.getElementById('history-list');
+  const empty = document.getElementById('history-empty');
+  const entries = server.history || [];
+  list.innerHTML = '';
+  if (entries.length === 0) {
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  entries.forEach(entry => {
+    const row = document.createElement('div');
+    row.className = 'history-row';
+    row.innerHTML = `
+      <span class="history-cipher">${escapeHtml(entry.ciphertext)}</span>
+      <span class="history-pin">${escapeHtml(entry.plaintext)}</span>
+    `;
+    list.appendChild(row);
+  });
+}
+
+function setResult(kind, content) {
+  const card = document.getElementById('result-card');
+  card.className = 'result-card ' + kind;
+  if (kind === 'success') {
+    card.innerHTML = `<div class="pin-label">Decrypted PIN</div><div class="pin-value">${escapeHtml(content)}</div>`;
+  } else {
+    card.textContent = content;
+  }
+}
+
+document.getElementById('input-cipher').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); runDecrypt(); }
+});
+
+async function runDecrypt() {
+  const server = servers.find(s => s.id === currentServerId);
+  const cipherInput = document.getElementById('input-cipher');
+  const ciphertext = cipherInput.value.trim();
+
+  if (!server) { setResult('error', 'No server selected.'); return; }
+  if (ciphertext.length === 0) {
+    setResult('error', 'Paste a ciphertext first.');
+    return;
+  }
+
+  try {
+    const plaintext = await decryptEventPin(ciphertext, server.key);
+    setResult('success', plaintext);
+    recordHistory(server, ciphertext, plaintext);
+  } catch (err) {
+    setResult('error', err.message || 'Could not decrypt. Double-check the ciphertext was copied exactly.');
+  }
+}
+
+function recordHistory(server, ciphertext, plaintext) {
+  if (!server.history) server.history = [];
+  server.history.unshift({ ciphertext, plaintext });
+  server.history = server.history.slice(0, HISTORY_LIMIT);
+  persistServers();
+  renderHistory(server);
+}
+
+async function decryptEventPin(ciphertextB64, passphrase) {
+  let raw;
+  try {
+    raw = base64ToBytes(ciphertextB64);
+  } catch (e) {
+    throw new Error("This isn't a valid ciphertext (bad text) - double-check it was copied exactly.");
+  }
+  const NONCE_LEN = 8;
+  const TAG_LEN = 4;
+  if (raw.length <= NONCE_LEN + TAG_LEN) {
+    throw new Error("This isn't a valid ciphertext (too short) - double-check it was copied exactly.");
+  }
+  const iv = raw.slice(0, NONCE_LEN);
+  const data = raw.slice(NONCE_LEN);
+
+  const keyMaterial = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(passphrase));
+  const cryptoKey = await crypto.subtle.importKey('raw', keyMaterial, 'AES-GCM', false, ['decrypt']);
+
+  try {
+    const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv, tagLength: TAG_LEN * 8 }, cryptoKey, data);
+    return new TextDecoder().decode(plainBuf);
+  } catch (e) {
+    throw new Error("This ciphertext doesn't match this server's key, or was altered/mistyped.");
+  }
+}
+
+function base64ToBytes(b64) {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+let deleteStage = 1;
+
+function askDelete(id) {
+  pendingDeleteId = id;
+  deleteStage = 1;
+  renderConfirmDialog();
+  document.getElementById('confirm-overlay').classList.add('active');
+}
+
+function askDeleteCurrent() {
+  askDelete(currentServerId);
+}
+
+function renderConfirmDialog() {
+  const server = servers.find(s => s.id === pendingDeleteId);
+  const name = server ? server.name : 'this server';
+  const textEl = document.getElementById('confirm-text');
+  const keyBlock = document.getElementById('confirm-key-block');
+  const actionBtn = document.getElementById('confirm-action-btn');
+
+  if (deleteStage === 1) {
+    textEl.textContent =
+      `Removing "${name}" deletes its saved key from this phone for good - it can't be recovered afterward. If you still need it, note it down somewhere first.`;
+    document.getElementById('confirm-key-value').textContent = server ? server.key : '';
+    keyBlock.style.display = 'block';
+    actionBtn.textContent = "I've saved it, continue";
+  } else {
+    textEl.textContent = `Remove "${name}" from this phone? This can't be undone.`;
+    keyBlock.style.display = 'none';
+    actionBtn.textContent = 'Remove';
+  }
+}
+
+function advanceDelete() {
+  if (deleteStage === 1) {
+    deleteStage = 2;
+    renderConfirmDialog();
+    return;
+  }
+  servers = servers.filter(s => s.id !== pendingDeleteId);
+  persistServers();
+  closeConfirm();
+  showList();
+}
+
+function closeConfirm() {
+  pendingDeleteId = null;
+  deleteStage = 1;
+  document.getElementById('confirm-overlay').classList.remove('active');
+}
+
+loadServers();
+renderList();
+</script>
